@@ -1,0 +1,87 @@
+
+// Estilos fundamentales de Ionic
+@import "@ionic/angular/css/core.css";
+@import "@ionic/angular/css/normalize.css";
+@import "@ionic/angular/css/structure.css";
+@import "@ionic/angular/css/typography.css";
+@import "@ionic/angular/css/display.css";
+
+// Estilos adicionales de Ionic
+@import "@ionic/angular/css/padding.css";
+@import "@ionic/angular/css/float-elements.css";
+@import "@ionic/angular/css/text-alignment.css";
+@import "@ionic/angular/css/text-transformation.css";
+@import "@ionic/angular/css/flex-utils.css";
+
+// Fuente personalizada
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+// Estilos de Agua Wander
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: #f2f7fc;
+}
+
+ion-content {
+  --background: #f2f7fc;
+}
+
+ion-toolbar {
+  --background: #0759b5;
+  --color: white;
+}
+
+ion-tab-bar {
+  --background: #fff;
+  --border: 1px solid #e0eaf5;
+}
+
+ion-tab-button {
+  --color: #7186a4;
+  --color-selected: #0878e8;
+  font-weight: 600;
+}
+
+ion-card {
+  margin: 0;
+  border-radius: 18px;
+  box-shadow: 0 5px 20px rgba(17,67,119,.08);
+}
+
+.page-wrap {
+  padding: 16px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.section-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: #12345c;
+  margin: 20px 0 12px;
+}
+
+.aw-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  letter-spacing: -.4px;
+}
+
+.aw-drop {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: linear-gradient(145deg,#20b9ff,#0872e5);
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+
+.muted {
+  color: #7186a4;
+}

@@ -1,0 +1,26 @@
+# Dependencias
+node_modules/
+
+# Archivos de compilación
+www/
+dist/
+.angular/
+coverage/
+
+# Android e iOS
+android/.gradle/
+ios/Pods/
+
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+
+# Archivos temporales
+.DS_Store
+Thumbs.db
+*.log
+
+# Configuración local de Supabase
+supabase/.temp/
+supabase/.branches/

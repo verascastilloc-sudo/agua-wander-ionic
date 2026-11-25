@@ -1,0 +1,89 @@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 300 320">
+
+  <defs>
+    <linearGradient id="bottle">
+      <stop offset="0%" stop-color="#3d9dd7"/>
+      <stop offset="24%" stop-color="#b5eaff"/>
+      <stop offset="52%" stop-color="#76c8ef"/>
+      <stop offset="82%" stop-color="#48a9e0"/>
+      <stop offset="100%" stop-color="#2378b9"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="150" cy="300"
+           rx="94" ry="9" fill="#c3dbe8"/>
+
+  <rect x="122" y="12"
+        width="56" height="24"
+        rx="5" fill="#0759b5"/>
+
+  <rect x="128" y="36"
+        width="44" height="26"
+        fill="#76c8ef" stroke="#287eb3"/>
+
+  <path d="M128 57
+           Q127 68 106 78
+           Q65 91 65 121
+           L65 271
+           Q65 294 87 294
+           L213 294
+           Q235 294 235 271
+           L235 121
+           Q235 91 194 78
+           Q173 68 172 57 Z"
+        fill="url(#bottle)"
+        stroke="#3189bd"
+        stroke-width="2"/>
+
+  <g stroke="#398ebf"
+     stroke-width="4"
+     opacity=".65"
+     fill="none">
+
+    <path d="M67 119 Q150 126 233 119"/>
+    <path d="M67 132 Q150 139 233 132"/>
+    <path d="M67 247 Q150 254 233 247"/>
+    <path d="M67 260 Q150 267 233 260"/>
+    <path d="M67 275 Q150 282 233 275"/>
+
+  </g>
+
+  <path d="M88 99 L88 273"
+        stroke="#e3f8ff"
+        stroke-width="9"
+        opacity=".55"
+        stroke-linecap="round"/>
+
+  <rect x="66" y="151"
+        width="168" height="83"
+        rx="4" fill="#0759b5"/>
+
+  <path d="M150 159
+           C145 168 139 173 139 179
+           A11 11 0 0 0 161 179
+           C161 173 155 168 150 159Z"
+        fill="#ffffff"/>
+
+  <text x="150" y="203"
+        font-family="Arial"
+        font-size="18"
+        font-weight="bold"
+        text-anchor="middle"
+        fill="white">Agua Wander</text>
+
+  <text x="150" y="219"
+        font-family="Arial"
+        font-size="8"
+        text-anchor="middle"
+        fill="#c9efff">PURA, SALUDABLE Y DE CONFIANZA</text>
+
+  <text x="150" y="287"
+        font-family="Arial"
+        font-size="10"
+        font-weight="bold"
+        text-anchor="middle"
+        fill="#125582">5 GALONES</text>
+
+</svg>

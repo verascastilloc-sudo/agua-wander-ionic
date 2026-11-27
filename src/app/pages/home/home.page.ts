@@ -13,6 +13,8 @@ import {
   IonIcon,
   IonCard,
   IonCardContent,
+  IonList,
+  IonItem,
   IonGrid,
   IonRow,
   IonCol,
@@ -56,6 +58,8 @@ import { SupabaseService } from '../../core/supabase.service';
     IonIcon,
     IonCard,
     IonCardContent,
+    IonList,
+    IonItem,
     IonGrid,
     IonRow,
     IonCol,
@@ -280,40 +284,25 @@ import { SupabaseService } from '../../core/supabase.service';
           Accesos rápidos
         </div>
 
-        <div class="quick-grid">
+        <ion-list [inset]="true">
 
-          <a routerLink="/clients" class="quick">
+  <ion-item routerLink="/clients" button>
+    <ion-icon name="person-add"
+              slot="start"
+              color="primary">
+    </ion-icon>
+    <ion-label>Registrar cliente</ion-label>
+  </ion-item>
 
-            <span class="quick-icon">
-              <ion-icon name="person-add"></ion-icon>
-            </span>
+  <ion-item routerLink="/inventory" button>
+    <ion-icon name="cube"
+              slot="start"
+              color="success">
+    </ion-icon>
+    <ion-label>Ver inventario</ion-label>
+  </ion-item>
 
-            <b>Registrar cliente</b>
-
-            <ion-icon
-              class="go"
-              name="arrow-forward">
-            </ion-icon>
-
-          </a>
-
-          <a routerLink="/inventory" class="quick">
-
-            <span class="quick-icon green">
-              <ion-icon name="cube"></ion-icon>
-            </span>
-
-            <b>Ver inventario</b>
-
-            <ion-icon
-              class="go"
-              name="arrow-forward">
-            </ion-icon>
-
-          </a>
-
-        </div>
-
+</ion-list>
         <!-- ESTADO DEL SISTEMA -->
 
         <div class="section-title">

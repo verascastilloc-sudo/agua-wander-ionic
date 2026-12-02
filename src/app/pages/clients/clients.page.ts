@@ -1,5 +1,5 @@
 
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -138,11 +138,14 @@ import {
             <h1>{{ clients.length }}</h1>
 
             <p>Clientes registrados</p>
+            <p>Pendientes de sincronizar: {{ data.pendingIds().length }}</p>
 
           </ion-card-content>
 
         </ion-card>
 
+        <ion-note color="warning" *ngIf="data.syncError()">Sincronización pendiente. {{ data.syncError() }}</ion-note>
+        <ion-button *ngIf="data.pendingIds().length" expand="block" fill="outline" (click)="retrySync()">Reintentar sincronización</ion-button>
         <ion-searchbar
           [(ngModel)]="query"
           placeholder="Buscar cliente">
@@ -181,6 +184,7 @@ import {
               <ion-label>
 
                 <h2>{{ c.full_name }}</h2>
+                <ion-note color="warning" *ngIf="c.id && data.pendingIds().includes(c.id)">Pendiente de sincronización</ion-note>
 
                 <p>{{ c.phone || 'Sin teléfono' }}</p>
 
@@ -462,6 +466,9 @@ export class ClientsPage implements OnInit, OnDestroy {
     private toastController: ToastController
   ) {
 
+    effect(() => {
+      if (this.data.syncVersion() > 0) void this.load();
+    });
     addIcons({
       personAdd,
       people,
@@ -568,6 +575,11 @@ export class ClientsPage implements OnInit, OnDestroy {
 
   }
 
+  async retrySync() {
+    await this.data.syncPending();
+    await this.load();
+  }
+
   // GUARDAR CLIENTE
 
   async saveClient() {
@@ -579,21 +591,19 @@ export class ClientsPage implements OnInit, OnDestroy {
 
     try {
 
+      let pending = false;
       if (this.form.id) {
-
         await this.data.updateClient(this.form);
-
       } else {
-
-        await this.data.saveClient(this.form);
-
+        const saved = await this.data.saveClient(this.form);
+        pending = !!saved.id && this.data.pendingIds().includes(saved.id);
       }
 
       this.showForm = false;
 
       await this.load();
 
-      await this.notify('Cliente guardado correctamente');
+      await this.notify(pending ? 'Cliente guardado localmente. Pendiente de sincronización.' : 'Cliente guardado correctamente', pending ? 'warning' : 'success');
 
     } catch (e) {
 

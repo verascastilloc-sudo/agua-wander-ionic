@@ -1,5 +1,5 @@
 
-import { Component } from '@angular/core';
+import { Component, effect, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 
@@ -41,6 +41,13 @@ import {
 } from 'ionicons/icons';
 
 import { SupabaseService } from '../../core/supabase.service';
+import { NetworkService } from '../../core/network.service';
+import { StorageService } from '../../core/storage.service';
+import { DataService } from '../../core/data.service';
+
+interface DashboardSnapshot {
+  clientes: number; productos: number; pedidos: number; ventas: number; actualizado: string;
+}
 
 @Component({
   selector: 'app-home',
@@ -148,6 +155,17 @@ import { SupabaseService } from '../../core/supabase.service';
 
         </div>
 
+        <!-- AP4: estado de red independiente de Supabase -->
+        <div class="network-banner" role="status" aria-live="polite"
+             [class.network-online]="network.connected() === true"
+             [class.network-offline]="network.connected() === false">
+          <span class="network-dot"></span>
+          <div>
+            <b>{{ network.connected() === null ? 'Verificando red...' : network.connected() ? 'En línea' : 'Sin conexión' }}</b>
+            <p>{{ network.connected() === true ? 'Red disponible · ' + network.connectionType() : network.connected() === false ? (hayDatos ? 'Mostrando últimos datos guardados' : 'Red no disponible') : 'Consultando estado de red' }}</p>
+          </div>
+        </div>
+
         <!-- INDICADORES DEL NEGOCIO -->
 
         <div class="section-title">
@@ -176,7 +194,7 @@ import { SupabaseService } from '../../core/supabase.service';
 
                   <div class="stat-value">
 
-                    {{ conectado
+                    {{ hayDatos
                       ? ('RD$ ' + (totalVentas | number:'1.2-2'))
                       : '—' }}
 
@@ -207,7 +225,7 @@ import { SupabaseService } from '../../core/supabase.service';
                   </div>
 
                   <div class="stat-value">
-                    {{ conectado ? totalProductos : '—' }}
+                    {{ hayDatos ? totalProductos : '—' }}
                   </div>
 
                   <small>En inventario</small>
@@ -235,7 +253,7 @@ import { SupabaseService } from '../../core/supabase.service';
                   </div>
 
                   <div class="stat-value">
-                    {{ conectado ? totalClientes : '—' }}
+                    {{ hayDatos ? totalClientes : '—' }}
                   </div>
 
                   <small>Registrados</small>
@@ -263,7 +281,7 @@ import { SupabaseService } from '../../core/supabase.service';
                   </div>
 
                   <div class="stat-value">
-                    {{ conectado ? totalPedidos : '—' }}
+                    {{ hayDatos ? totalPedidos : '—' }}
                   </div>
 
                   <small>Este mes</small>
@@ -277,6 +295,11 @@ import { SupabaseService } from '../../core/supabase.service';
           </ion-row>
 
         </ion-grid>
+
+        <p *ngIf="ultimaActualizacion" class="snapshot-date">
+          {{ conectado ? 'Última actualización' : 'Datos guardados al' }}:
+          {{ ultimaActualizacion | date:'dd/MM/yyyy HH:mm:ss' }}
+        </p>
 
         <!-- ACCESOS RAPIDOS -->
 
@@ -325,7 +348,7 @@ import { SupabaseService } from '../../core/supabase.service';
                 {{
                   conectado
                     ? 'Conectado a Supabase'
-                    : 'Sin conexión confirmada'
+                    : (hayDatos ? 'Datos guardados localmente' : 'Sin conexión confirmada')
                 }}
 
               </b>
@@ -416,6 +439,17 @@ import { SupabaseService } from '../../core/supabase.service';
   `,
 
   styles: [`
+
+    .snapshot-date { margin: 8px 4px 16px; color: #526780; }
+
+    .network-banner {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px; margin: 14px 0; border-radius: 12px;
+      background: #edf2f7; color: #334155;
+    }
+    .network-online { background: #e5f5e9; color: #18783c; }
+    .network-offline { background: #fff0d9; color: #925400; }
+    .network-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
 
     .welcome {
       background: linear-gradient(125deg, #0759b5, #0c9eea);
@@ -586,14 +620,31 @@ export class HomePage {
   totalPedidos = 0;
   totalVentas = 0;
 
+  hayDatos = false;
+  ultimaActualizacion = '';
+  private cacheKey = '';
+  private repetir = false;
   conectado = false;
   cargando = false;
   error = '';
 
   constructor(
     private auth: SupabaseService,
-    private router: Router
+    private router: Router,
+    public readonly network: NetworkService,
+    private storage: StorageService,
+    private data: DataService
   ) {
+
+    // AP4: reaccionar a cambios de red y actualizar al reconectar.
+    effect(() => {
+      const online = this.network.connected();
+      this.data.syncVersion();
+      untracked(() => {
+        if (online === false) this.conectado = false;
+        void this.cargarDatos();
+      });
+    });
 
     addIcons({
       water,
@@ -621,19 +672,36 @@ export class HomePage {
 
   async cargarDatos() {
 
-    if (this.cargando) return;
-
+    if (this.cargando) { this.repetir = true; return; }
     this.cargando = true;
     this.error = '';
-
     try {
-
-      if (!this.auth.configured) {
-
-        throw new Error(
-          'Supabase no está configurado.'
-        );
-
+      if (!this.auth.configured) throw new Error('Supabase no está configurado.');
+      const { data, error } = await this.auth.getSession();
+      const userId = data.session?.user.id;
+      if (error || !userId) {
+        this.hayDatos = false;
+        this.ultimaActualizacion = '';
+        this.cacheKey = '';
+        throw new Error('No hay una sesión disponible.');
+      }
+      const key = `agua_wander_${userId}_dashboard`;
+      if (this.cacheKey !== key) {
+        this.hayDatos = false;
+        this.ultimaActualizacion = '';
+        this.conectado = false;
+        this.cacheKey = key;
+      }
+      try {
+        const saved = await this.storage.get<DashboardSnapshot>(key);
+        if (saved && (!this.hayDatos || saved.actualizado > this.ultimaActualizacion)) {
+          this.aplicarResumen(saved);
+        }
+      } catch (e) { console.warn('No se pudo leer el resumen local', e); }
+      if (this.network.connected() === false) {
+        this.conectado = false;
+        this.error = this.hayDatos ? 'Sin Internet. Mostrando la última consulta guardada.' : 'Sin Internet y sin datos guardados.';
+        return;
       }
 
       const supabase = this.auth.client;
@@ -732,15 +800,21 @@ export class HomePage {
 
       }
 
-      this.totalClientes = clientes.count ?? 0;
-
-      this.totalProductos = productos.count ?? 0;
-
-      this.totalPedidos = pedidos.count ?? 0;
-
-      this.totalVentas = ventas;
-
-      this.conectado = true;
+      const snapshot: DashboardSnapshot = {
+        clientes: clientes.count ?? 0,
+        productos: productos.count ?? 0,
+        pedidos: pedidos.count ?? 0,
+        ventas,
+        actualizado: new Date().toISOString()
+      };
+      this.aplicarResumen(snapshot);
+      this.conectado = this.network.connected() !== false;
+      try {
+        await this.storage.set(key, snapshot);
+      } catch (e) {
+        console.warn('No se pudo guardar el resumen local', e);
+        this.error = 'No se pudo guardar la copia local.';
+      }
 
     } catch (e) {
 
@@ -759,9 +833,22 @@ export class HomePage {
     } finally {
 
       this.cargando = false;
+      if (this.repetir) {
+        this.repetir = false;
+        void this.cargarDatos();
+      }
 
     }
 
+  }
+
+  private aplicarResumen(snapshot: DashboardSnapshot) {
+    this.totalClientes = snapshot.clientes;
+    this.totalProductos = snapshot.productos;
+    this.totalPedidos = snapshot.pedidos;
+    this.totalVentas = snapshot.ventas;
+    this.ultimaActualizacion = snapshot.actualizado;
+    this.hayDatos = true;
   }
 
   // GESTO PULL-TO-REFRESH
@@ -796,6 +883,9 @@ export class HomePage {
 
     }
 
+    this.hayDatos = false;
+    this.ultimaActualizacion = '';
+    this.cacheKey = '';
     await this.router.navigateByUrl('/login', {
 
       replaceUrl: true
